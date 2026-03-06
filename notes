@@ -1,0 +1,263 @@
+1 What is JWT and why is it used in backend applications?
+
+JWT (JSON Web Token) is a compact, secure token format used to transfer information between client and server.
+
+It is used for:
+
+Authentication (verify user identity)
+
+Authorization (allow access to protected routes)
+
+Example use:
+
+User logs in → server sends JWT → client stores token → sends token in future requests.
+
+2 What are the three parts of a JWT token?
+
+A JWT has 3 parts separated by dots (.):
+
+Header.Payload.Signature
+
+Example:
+
+eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9
+.
+eyJpZCI6IjEyMyIsIm5hbWUiOiJQcmVtIn0
+.
+SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c
+
+Parts:
+
+Header
+
+Payload
+
+Signature
+
+3 What is the difference between payload and signature in JWT?
+
+Payload
+
+Contains the actual data
+
+Example: userId, email, role
+
+Example:
+
+{
+ "id": "123",
+ "name": "Prem"
+}
+
+Signature
+
+Used to verify token authenticity
+
+Generated using secret key + header + payload
+
+Purpose:
+
+Prevent token tampering.
+
+4 What is the purpose of jwt.sign()?
+
+jwt.sign() is used to create a JWT token.
+
+Example:
+
+import jwt from "jsonwebtoken";
+
+const token = jwt.sign(
+  { id: user._id },
+  process.env.JWT_SECRET,
+  { expiresIn: "1h" }
+);
+
+It:
+
+Encodes payload
+
+Signs with secret key
+
+Generates token
+
+5 What is the purpose of jwt.verify()?
+
+jwt.verify() checks whether the token is valid.
+
+Example:
+
+jwt.verify(token, process.env.JWT_SECRET);
+
+It checks:
+
+Signature validity
+
+Token expiration
+
+Token authenticity
+
+6 Why should JWT secret keys be stored in .env file?
+
+Security reasons.
+
+If stored in code:
+
+Anyone with repository access can see the key.
+
+Using .env:
+
+Keeps secret hidden
+
+Protects token signing process.
+
+Example:
+
+JWT_SECRET=mysupersecretkey
+
+7 What happens if the JWT secret used for verification is different from the one used for signing?
+
+The token verification will fail.
+
+Result:
+
+Server throws "invalid signature" error
+
+User access is denied.
+
+8 What does the expiresIn option do in JWT?
+
+It sets token expiration time.
+
+Example:
+
+jwt.sign(payload, secret, { expiresIn: "1h" });
+
+Meaning:
+
+Token becomes invalid after 1 hour
+
+Example values:
+
+"1h"
+
+"7d"
+
+"30m"
+
+9 How do you send a JWT token from backend to client?
+
+Usually sent in response JSON.
+
+Example:
+
+res.json({
+  token: token
+});
+
+Or:
+
+res.status(200).json({
+  message: "Login successful",
+  token
+});
+
+10 Where should the client send the JWT token when accessing protected routes?
+
+Client sends token in Authorization header.
+
+Example:
+
+Authorization: Bearer <token>
+
+Example using Axios:
+
+axios.get("/api/profile", {
+  headers: {
+    Authorization: `Bearer ${token}`
+  }
+});
+11 What status code should be returned if token is missing?
+
+Return:
+
+401 Unauthorized
+
+Example:
+
+res.status(401).json({ message: "Token missing" });
+
+12 What status code should be returned if token is invalid or expired?
+
+Return:
+
+403 Forbidden
+
+Example:
+
+res.status(403).json({ message: "Invalid token" });
+
+13 What is the difference between Authentication and Authorization in JWT-based systems?
+
+Authentication
+
+Verifies who the user is
+
+Example: Login using email/password
+
+Authorization
+
+Verifies what the user can access
+
+Example:
+
+User	Access
+Admin	All routes
+User	Limited routes
+
+14 Why is JWT called a stateless authentication method?
+
+Because server does not store session data.
+
+All information is stored inside the token itself.
+
+Benefits:
+
+No session storage
+
+Scalable
+
+Faster requests
+
+15 How do you protect a route using JWT in Express?
+
+By creating authentication middleware.
+
+Example:
+
+import jwt from "jsonwebtoken";
+
+export const authMiddleware = (req, res, next) => {
+
+  const authHeader = req.headers.authorization;
+
+  if (!authHeader) {
+    return res.status(401).json({ message: "Token missing" });
+  }
+
+  const token = authHeader.split(" ")[1];
+
+  try {
+    const decoded = jwt.verify(token, process.env.JWT_SECRET);
+    req.user = decoded;
+    next();
+  } catch (error) {
+    return res.status(403).json({ message: "Invalid token" });
+  }
+};
+
+Use it:
+
+app.get("/dashboard", authMiddleware, (req, res) => {
+  res.json({ message: "Protected route accessed" });
+});
